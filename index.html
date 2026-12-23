@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>每日隨記</title>
+<meta name="description" content="寫下今天，留給自己，也留給少數幾個人。">
+<meta name="theme-color" content="#eef1f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12181e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="每日隨記">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* 識別概念：撕日曆紙。平日墨藍、週六綠、週日紅。 */
+:root{
+  --bg:#eef1f3; --paper:#fff; --ink:#17212b; --soft:#5a6772; --line:#d5dce1;
+  --day:#1f3f73; --sat:#1c7a4c; --sun:#c8322b; --onfill:#fff;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12181e; --paper:#1b242c; --ink:#e9eef2; --soft:#9babb8; --line:#303c47;
+  --day:#9dbcf2; --sat:#6fd0a0; --sun:#ff8d85; --onfill:#12181e;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",sans-serif;font-size:16px;line-height:1.75}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--day);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+#app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 112px)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.bar h1{font-size:22px;font-weight:900;margin:0}
+.txt{min-height:44px;padding:0 4px;font-weight:700;color:var(--day)}
+.danger{color:var(--sun)}
+.search{width:100%;height:48px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:0 14px;margin:8px 0 4px}
+.month{font-size:15px;font-weight:700;color:var(--soft);margin:28px 0 8px}
+.leaf{display:grid;grid-template-columns:68px 1fr auto;gap:14px;align-items:start;width:100%;text-align:left;background:var(--paper);padding:14px 14px 14px 0;border-top:1px dashed var(--line)}
+.leaf:first-of-type{border-top:0}
+.pages{border-radius:8px;overflow:hidden;background:var(--paper)}
+.num{text-align:center;line-height:1}
+.num b{display:block;font-size:36px;font-weight:900;font-variant-numeric:tabular-nums}
+.num span{display:block;font-size:13px;margin-top:6px;font-weight:500}
+.d{color:var(--day)}.d6{color:var(--sat)}.d0{color:var(--sun)}
+.body{min-width:0}
+.body p{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}
+.body small{color:var(--soft);font-size:13px}
+.leaf img{width:72px;height:72px;object-fit:cover;border-radius:4px}
+.new{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);height:56px;padding:0 32px;border-radius:28px;background:var(--day);color:var(--onfill);font-weight:700;font-size:17px;white-space:nowrap}
+.empty{padding:56px 0;text-align:center;color:var(--soft)}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+.tip{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0;font-size:15px}
+.tip a{color:var(--day);font-weight:700}
+.date{display:flex;align-items:flex-end;gap:16px;margin:8px 0 16px}
+.date b{font-size:88px;font-weight:900;line-height:.86;font-variant-numeric:tabular-nums}
+.date input{border:0;background:none;height:44px;padding:0;color:var(--soft)}
+.date .wk{font-weight:700;display:block;line-height:1.2}
+textarea{width:100%;border:0;background:transparent;resize:none;padding:0;min-height:36vh;font-size:18px;line-height:1.9;outline:none;overflow:hidden}
+textarea::placeholder{color:var(--soft)}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:16px 0}
+.pics div{position:relative}
+.pics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.pics button{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center}
+.pics button span{background:rgba(0,0,0,.66);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;line-height:1}
+.field{border-top:1px solid var(--line);padding:16px 0}
+.field h2{font-size:15px;font-weight:700;margin:0 0 8px}
+.hint{font-size:14px;color:var(--soft);margin:8px 0 0}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.seg button[aria-pressed=true]{border-color:var(--day);background:var(--day);color:var(--onfill);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.btn{min-height:48px;padding:0 20px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-weight:700}
+.btn.main{background:var(--day);color:var(--onfill);border-color:var(--day)}
+canvas{display:block;max-width:100%;max-height:58vh;margin:12px auto 20px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.cardtext{min-height:96px;max-height:220px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;line-height:1.7}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:88vw;z-index:9}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<input id="restore" type="file" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+function h(tag, props = {}, ...kids) {           // 一律用文字節點，避免內容被當成 HTML 執行
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  return e;
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200);
+}
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+function parts(s) {
+  const [y, m, d] = s.split('-').map(Number), w = new Date(y, m - 1, d).getDay();
+  return { y, m, d, w, cls: w === 0 ? 'd0' : w === 6 ? 'd6' : 'd' };
+}
+const uid = () => crypto.randomUUID ? crypto.randomUUID()
+  : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+const VIS = { private: '只有我', close: '摯友', friends: '所有好友' };
+
+/* ---------- 本機資料庫（IndexedDB） ---------- */
+let db = null; const memory = new Map(); let volatile = false;
+function openDB() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('daily-notes', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('entries', { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+function tx(mode, fn) {
+  return new Promise((ok, no) => {
+    const t = db.transaction('entries', mode), r = fn(t.objectStore('entries'));
+    t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error);
+  });
+}
+const store = {
+  all: async () => (db ? await tx('readonly', s => s.getAll()) : [...memory.values()]),
+  get: async id => (db ? tx('readonly', s => s.get(id)) : memory.get(id)),
+  put: async e => (db ? tx('readwrite', s => s.put(e)) : void memory.set(e.id, e)),
+};
+const live = async () => (await store.all()).filter(e => !e.deleted)
+  .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+/* ---------- 圖片 ---------- */
+let urls = [];
+const blobURL = b => { const u = URL.createObjectURL(b); urls.push(u); return u; };
+function loadImage(blob) {
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(blob), i = new Image();
+    i.onload = () => { ok(i); URL.revokeObjectURL(u); };
+    i.onerror = () => { no(new Error('image')); URL.revokeObjectURL(u); };
+    i.src = u;
+  });
+}
+const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), type, q));
+async function shrink(file) {
+  const i = await loadImage(file), k = Math.min(1, 1440 / Math.max(i.naturalWidth, i.naturalHeight));
+  const c = h('canvas', { width: Math.round(i.naturalWidth * k), height: Math.round(i.naturalHeight * k) });
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(i, 0, 0, c.width, c.height);
+  return toBlob(c, 'image/jpeg', .82);
+}
+
+/* ---------- 編輯狀態與自動儲存 ---------- */
+let cur = null, dirty = false, saveTimer, saving = Promise.resolve();
+function touch() { dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500); }
+function flush() {
+  clearTimeout(saveTimer);
+  if (!cur || !dirty) return saving;
+  dirty = false;
+  if (cur.isNew && !cur.text.trim() && !cur.images.length) return saving;
+  const e = cur; delete e.isNew; e.updatedAt = Date.now();
+  const copy = { ...e, images: [...e.images] };
+  saving = saving.then(() => store.put(copy)).catch(() => { dirty = true; toast('儲存失敗，手機空間可能不足。請先匯出備份。'); });
+  return saving;
+}
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => document.hidden && flush());
+
+/* ---------- 畫面：日記牆 ---------- */
+function tips() {
+  const ua = navigator.userAgent, out = [];
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (/\bLine\//i.test(ua)) {
+    const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1');
+    out.push(h('div', { className: 'tip' }, '你正在 LINE 裡開啟。請先', h('a', { href: u.href }, '改用手機瀏覽器開啟'), '，否則日記會留在 LINE 裡，之後找不到。'));
+  } else if (/iPhone|iPad/.test(ua) && !installed) {
+    out.push(h('div', { className: 'tip' }, '開始寫之前，請先按瀏覽器的「分享」→「加入主畫面」，再從主畫面打開。Safari 和主畫面的日記不會互通。'));
+  }
+  if (volatile) out.push(h('div', { className: 'tip' }, '這裡是預覽環境，日記不會被保存。'));
+  return out;
+}
+let query = '';
+async function wall() {
+  const all = await live();
+  const list = h('div');
+  const draw = () => {
+    const q = query.trim().toLowerCase();
+    const hit = q ? all.filter(e => e.text.toLowerCase().includes(q) || e.date.includes(q)) : all;
+    list.replaceChildren();
+    if (!hit.length) {
+      list.append(h('div', { className: 'empty' }, h('strong', {}, q ? '找不到符合的日記' : '今天過得如何？'), q ? '換個關鍵字試試。' : '一句話也算一篇。'));
+      return;
+    }
+    let key = '', box;
+    for (const e of hit) {
+      const p = parts(e.date), k = `${p.y} 年 ${p.m} 月`;
+      if (k !== key) { key = k; box = h('div', { className: 'pages' }); list.append(h('h2', { className: 'month' }, k), box); }
+      box.append(h('button', { className: 'leaf', onclick: () => location.hash = '#/e/' + e.id },
+        h('span', { className: 'num ' + p.cls }, h('b', {}, String(p.d)), h('span', {}, '週' + WEEK[p.w])),
+        h('span', { className: 'body' }, h('p', {}, e.text.trim() || (e.images.length ? '（圖片）' : '（空白）')),
+          h('small', {}, VIS[e.visibility] + (e.images.length > 1 ? `・${e.images.length} 張圖` : ''))),
+        e.images[0] && h('img', { src: blobURL(e.images[0]), alt: '' })));
+    }
+  };
+  app.replaceChildren(
+    h('header', { className: 'bar' }, h('h1', {}, '每日隨記'), h('button', { className: 'txt', onclick: () => location.hash = '#/backup' }, '備份')),
+    ...tips(),
+    all.length ? h('input', { className: 'search', type: 'search', placeholder: '搜尋日記', 'aria-label': '搜尋日記', value: query, oninput: ev => { query = ev.target.value; draw(); } }) : '',
+    list,
+    h('button', { className: 'new', onclick: () => location.hash = '#/e/new' }, '寫今天'));
+  draw();
+}
+
+/* ---------- 畫面：寫日記 ---------- */
+async function editor(id) {
+  if (id === 'new') {
+    let last = 'private'; try { last = localStorage.getItem('vis') || last; } catch {}
+    cur = { id: uid(), date: today(), text: '', images: [], visibility: VIS[last] ? last : 'private', createdAt: Date.now(), updatedAt: 0, isNew: true };
+    history.replaceState(null, '', '#/e/' + cur.id);
+  } else if (!cur || cur.id !== id) {
+    const e = await store.get(id);
+    if (!e || e.deleted) { location.replace('#/'); return; }
+    cur = { ...e, images: [...e.images] };
+  }
+  const e = cur, dateBox = h('div', { className: 'date' }), pics = h('div', { className: 'pics' }), seg = h('div', { className: 'seg' });
+  const drawDate = () => {
+    const p = parts(e.date);
+    dateBox.replaceChildren(h('b', { className: p.cls }, String(p.d)), h('div', {}, h('span', { className: 'wk ' + p.cls }, '星期' + WEEK[p.w]),
+      h('input', { type: 'date', value: e.date, 'aria-label': '日期', onchange: ev => { if (ev.target.value) { e.date = ev.target.value; touch(); drawDate(); } else ev.target.value = e.date; } })));
+  };
+  const drawPics = () => {
+    pics.hidden = !e.images.length;
+    pics.replaceChildren(...e.images.map((b, i) => h('div', {}, h('img', { src: blobURL(b), alt: `第 ${i + 1} 張圖片` }),
+      h('button', { 'aria-label': `移除第 ${i + 1} 張圖片`, onclick: () => { if (confirm('移除這張圖片？')) { e.images.splice(i, 1); touch(); drawPics(); } } }, h('span', {}, '✕')))));
+  };
+  const drawVis = () => seg.replaceChildren(...Object.entries(VIS).map(([k, v]) => h('button', { 'aria-pressed': String(e.visibility === k), onclick: () => {
+    e.visibility = k; try { localStorage.setItem('vis', k); } catch {} touch(); drawVis(); } }, v)));
+  const ta = h('textarea', { value: e.text, placeholder: '今天發生了什麼？', 'aria-label': '日記內容', oninput: () => { e.text = ta.value; grow(); touch(); } });
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  $('#file').onchange = async ev => {
+    const files = [...ev.target.files]; ev.target.value = '';
+    let bad = 0;
+    for (const f of files) {
+      if (e.images.length >= 6) { toast('一篇最多 6 張圖片。'); break; }
+      try { e.images.push(await shrink(f)); } catch { bad++; }
+    }
+    if (bad) toast(`${bad} 張圖片無法讀取，請改用 JPG 或 PNG。`);
+    touch(); if (cur === e) drawPics();
+  };
+  app.replaceChildren(
+    h('header', { className: 'bar' }, h('button', { className: 'txt', onclick: () => location.hash = '#/' }, '‹ 日記牆'),
+      h('button', { className: 'txt', onclick: async () => {
+        if (!e.text.trim() && !e.images.length) return toast('先寫點內容，才能做成小圖。');
+        await flush(); location.hash = '#/card/' + e.id; } }, '做成小圖')),
+    dateBox, ta, pics,
+    h('div', { className: 'row' }, h('button', { className: 'btn', onclick: () => $('#file').click() }, '加入圖片')),
+    h('section', { className: 'field', style: 'margin-top:20px' }, h('h2', {}, '誰可以看'), seg,
+      h('p', { className: 'hint' }, '好友功能尚未開通，目前所有日記都只在這台裝置上。你的選擇會先記下來。')),
+    h('button', { className: 'txt danger', onclick: async () => {
+      if (!confirm('刪除這篇日記？刪除後無法復原。')) return;
+      clearTimeout(saveTimer); dirty = false; await saving; cur = null;
+      await store.put({ id: e.id, deleted: true, updatedAt: Date.now() });   // 留下刪除記號，供之後雲端同步
+      location.hash = '#/'; toast('已刪除'); } }, '刪除這篇'));
+  drawDate(); drawPics(); drawVis(); requestAnimationFrame(grow);
+  if (e.isNew) ta.focus();
+}
+
+/* ---------- 畫面：Post 小圖 ---------- */
+const RATIO = { '1:1': 1080, '4:5': 1350, '9:16': 1920 };
+const FONT = '"Noto Sans TC", sans-serif';
+const TONE = { 白紙: 0, 當日色: 1, 夜: 2 };
+function palette(tone, w) {
+  const c = w === 0 ? ['#c8322b', '#ff8d85'] : w === 6 ? ['#1c7a4c', '#6fd0a0'] : ['#1f3f73', '#9dbcf2'];
+  return [{ bg: '#ffffff', ink: '#17212b', num: c[0], soft: '#5a6772', line: '#d5dce1' },
+          { bg: c[0], ink: '#ffffff', num: '#ffffff', soft: '#ffffff', line: 'rgba(255,255,255,.4)' },
+          { bg: '#12181e', ink: '#e9eef2', num: c[1], soft: '#9babb8', line: '#303c47' }][tone];
+}
+const seger = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh-Hant', { granularity: 'grapheme' }) : null;
+function wrap(g, text, max) {
+  const lines = [];
+  for (const para of text.split('\n')) {
+    const chars = seger ? [...seger.segment(para)].map(s => s.segment) : [...para], tok = [];
+    for (const c of chars) {
+      if (/^[\w'’.@:/%-]$/.test(c) && tok.length && /[\w'’.@:/%-]$/.test(tok[tok.length - 1])) tok[tok.length - 1] += c; else tok.push(c);
+    }
+    let line = '';
+    for (let t of tok) {
+      if (g.measureText(line + t).width <= max || (line && /^[，。、；：！？」』）】》…,.!?;:)]$/.test(t))) { line += t; continue; }
+      const open = /[「『（【《〈(\[]+$/.exec(line);              // 開頭括號不留在行尾
+      const carry = open && open[0].length < line.length ? open[0] : '';
+      if (carry) line = line.slice(0, -carry.length);
+      if (line.trim()) lines.push(line);
+      line = carry + t.trimStart();
+      while (g.measureText(line).width > max) {           // 超長網址或英文
+        let n = line.length; while (n > 1 && g.measureText(line.slice(0, n)).width > max) n--;
+        lines.push(line.slice(0, n)); line = line.slice(n);
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+async function paint(canvas, o) {
+  const W = 1080, H = RATIO[o.ratio], P = 88, p = parts(o.date), c = palette(o.tone, p.w);
+  const label = `${p.y} 年 ${p.m} 月星期${WEEK[p.w]}每日隨記0123456789…`;
+  try { await Promise.all([500, 700, 900].map(w => document.fonts.load(`${w} 48px "Noto Sans TC"`, label + (w === 500 ? o.text : '')))); } catch {}
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d');
+  g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
+  let y;
+  if (o.photo) {
+    const ph = Math.round(H * (o.text.trim() ? .52 : .76)), i = o.photo, k = Math.max(W / i.naturalWidth, ph / i.naturalHeight);
+    const sw = W / k, sh = ph / k;
+    g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, 0, 0, W, ph);
+    g.fillStyle = c.num; g.font = `900 168px ${FONT}`; g.fillText(p.d, P - 6, ph + 172);
+    const nx = P + g.measureText(String(p.d)).width + 22;
+    g.font = `700 36px ${FONT}`; g.fillText('星期' + WEEK[p.w], nx, ph + 116);
+    g.fillStyle = c.soft; g.font = `500 32px ${FONT}`; g.fillText(`${p.y} 年 ${p.m} 月`, nx, ph + 168);
+    y = ph + 222;
+  } else {
+    g.font = `700 38px ${FONT}`; g.fillStyle = c.num; g.fillText(`${p.y} 年 ${p.m} 月`, P, 124);
+    g.textAlign = 'right'; g.fillText('星期' + WEEK[p.w], W - P, 124); g.textAlign = 'left';
+    g.fillStyle = c.line; g.fillRect(P, 156, W - P * 2, 3);
+    const s = H > 1500 ? 520 : H > 1200 ? 380 : 300;
+    g.fillStyle = c.num; g.font = `900 ${s}px ${FONT}`; g.fillText(p.d, P - s * .035, 210 + s * .76);
+    y = 210 + s * .76 + 72;
+  }
+  const bottom = H - 128, room = bottom - y, text = o.text.trim();
+  let size = H > 1500 && !o.photo ? 68 : 54, lines = [], lh = 0;
+  if (text) for (; ; size -= 2) {
+    g.font = `500 ${size}px ${FONT}`; lh = size * 1.65; lines = wrap(g, text, W - P * 2);
+    if (lines.length * lh <= room || size <= 32) break;
+  }
+  const max = Math.max(1, Math.floor(room / lh)), cut = lines.length > max;
+  if (cut) { lines = lines.slice(0, max); lines[max - 1] = lines[max - 1].replace(/.{1,2}$/u, '') + '…'; }
+  g.fillStyle = c.ink; lines.forEach((l, i) => g.fillText(l, P, y + size + i * lh));
+  g.font = `500 28px ${FONT}`; g.fillStyle = c.soft; g.fillText('每日隨記', P, H - 60);
+  return cut;
+}
+async function card(id) {
+  await saving;
+  const e = await store.get(id);
+  if (!e || e.deleted) { location.replace('#/'); return; }
+  const o = { date: e.date, text: e.text, ratio: '4:5', tone: 0, pic: e.images.length ? 0 : -1, photo: null };
+  const canvas = h('canvas', { role: 'img', 'aria-label': '小圖預覽' }), warn = h('p', { className: 'hint', role: 'status' });
+  const opts = h('div'); let run = 0, busy = false, queued = false;
+  const draw = async () => {
+    if (busy) { queued = true; return; } busy = true;
+    do {
+      queued = false;
+      try { o.photo = o.pic >= 0 ? await loadImage(e.images[o.pic]) : null; } catch { o.photo = null; }
+      const cut = await paint(canvas, o);
+      warn.textContent = cut ? '文字放不下，結尾已省略。可在上面刪短，不會改到原本的日記。' : '在這裡改文字，不會改到原本的日記。';
+    } while (queued);
+    busy = false;
+  };
+  const group = (title, items, get, set) => {
+    const s = h('div', { className: 'seg' }), d = () => s.replaceChildren(...items.map(([l, v]) => h('button', { 'aria-pressed': String(get() === v), onclick: () => { set(v); d(); draw(); } }, l)));
+    d(); return h('section', { className: 'field' }, h('h2', {}, title), s);
+  };
+  if (e.images.length) opts.append(group('圖片', [...e.images.map((_, i) => [`第 ${i + 1} 張`, i]), ['不放圖', -1]], () => o.pic, v => o.pic = v));
+  opts.append(group('比例', [['貼文 4:5', '4:5'], ['方形 1:1', '1:1'], ['限動 9:16', '9:16']], () => o.ratio, v => o.ratio = v),
+              group('底色', Object.entries(TONE), () => o.tone, v => o.tone = v));
+  const output = async share => {
+    while (busy) await new Promise(r => setTimeout(r, 30));
+    const blob = await toBlob(canvas, 'image/png');
+    await deliver(new File([blob], `diary-${e.date}.png`, { type: 'image/png' }), share);
+  };
+  const canShare = navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.png', { type: 'image/png' })] });
+  app.replaceChildren(
+    h('header', { className: 'bar' }, h('button', { className: 'txt', onclick: () => location.hash = '#/e/' + e.id }, '‹ 回到日記')),
+    canvas,
+    h('div', { className: 'row', style: 'justify-content:center;margin-bottom:20px' },
+      canShare && h('button', { className: 'btn main', onclick: () => output(true) }, '分享或存到相簿'),
+      h('button', { className: 'btn' + (canShare ? '' : ' main'), onclick: () => output(false) }, '下載圖片')),
+    h('section', { className: 'field' }, h('h2', {}, '小圖文字'),
+      h('textarea', { className: 'cardtext', value: o.text, 'aria-label': '小圖文字', oninput: ev => { o.text = ev.target.value; clearTimeout(run); run = setTimeout(draw, 250); } }), warn),
+    opts);
+  draw();
+}
+async function deliver(file, share) {
+  if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return true; } catch (err) { if (err.name === 'AbortError') return false; }
+  }
+  const u = URL.createObjectURL(file); const a = h('a', { href: u, download: file.name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return true;
+}
+
+/* ---------- 畫面：備份 ---------- */
+const toData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+function fromData(s) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(s); if (!m) throw new Error('image');
+  return new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] });
+}
+async function backup() {
+  const all = await live(); let last = null; try { last = localStorage.getItem('backupAt'); } catch {}
+  const status = h('p', { className: 'hint' }, last ? `上次匯出：${new Date(+last).toLocaleString('zh-TW')}` : '還沒有匯出過。');
+  $('#restore').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.app !== 'daily-notes' || !Array.isArray(data.entries)) throw new Error('format');
+      const ready = data.entries.map(x => {
+        if (typeof x.id !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x.date) || typeof x.text !== 'string') throw new Error('entry');
+        return { id: x.id, date: x.date, text: x.text, visibility: VIS[x.visibility] ? x.visibility : 'private',
+          createdAt: +x.createdAt || Date.now(), updatedAt: +x.updatedAt || 0, images: (x.images || []).map(fromData) };
+      });
+      let n = 0;
+      for (const x of ready) { const old = await store.get(x.id); if (!old || old.deleted || old.updatedAt < x.updatedAt) { await store.put(x); n++; } }
+      toast(n ? `已還原 ${n} 篇日記` : '備份裡的日記都已經在這裡了'); backup();
+    } catch { toast('無法還原：檔案不完整，或不是每日隨記的備份。'); }
+  };
+  app.replaceChildren(
+    h('header', { className: 'bar' }, h('button', { className: 'txt', onclick: () => location.hash = '#/' }, '‹ 日記牆')),
+    h('h1', { style: 'font-size:28px;font-weight:900;margin:12px 0' }, '備份'),
+    h('p', {}, `這台裝置上有 ${all.length} 篇日記。雲端同步開通前，手機遺失或清除瀏覽器資料，日記就會消失，請定期匯出。`),
+    h('div', { className: 'row' },
+      h('button', { className: 'btn main', disabled: !all.length, onclick: async () => {
+        const entries = []; for (const e of all) entries.push({ ...e, images: await Promise.all(e.images.map(toData)) });
+        const f = new File([JSON.stringify({ app: 'daily-notes', version: 1, entries })], `daily-notes-${today()}.json`, { type: 'application/json' });
+        if (await deliver(f, /iPhone|iPad|Android/.test(navigator.userAgent))) { try { localStorage.setItem('backupAt', Date.now()); } catch {} status.textContent = '剛剛已匯出。請確認檔案存在雲端硬碟或電腦上。'; }
+      } }, '匯出全部日記'),
+      h('button', { className: 'btn', onclick: () => $('#restore').click() }, '從備份還原')),
+    status,
+    h('p', { className: 'hint' }, '備份檔沒有加密，拿到檔案的人都能讀，請不要傳給別人。'));
+}
+
+/* ---------- 路由與啟動 ---------- */
+async function route() {
+  await flush();
+  const old = urls; urls = [];
+  const [, page, id] = location.hash.split('/');
+  if (page !== 'e') cur = null;
+  if (page === 'e' && id) await editor(id);
+  else if (page === 'card' && id) await card(id);
+  else if (page === 'backup') await backup();
+  else await wall();
+  old.forEach(u => URL.revokeObjectURL(u)); scrollTo(0, 0);
+}
+(async () => {
+  try { db = await openDB(); } catch { volatile = true; }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  addEventListener('hashchange', route);
+  await route();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
